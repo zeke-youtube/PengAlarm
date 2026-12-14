@@ -95,7 +95,7 @@ final class AlarmViewModel: ObservableObject {
     }
 
     func refreshDiagnostics() {
-        scheduledAlarmCount = manager.alarms.count
+        scheduledAlarmCount = (try? manager.alarms.count) ?? 0
         authorizationStatus = String(describing: manager.authorizationState)
     }
 
