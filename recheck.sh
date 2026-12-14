@@ -1,3 +1,3 @@
-git clone https://github.com/zeke-youtube/PengAlarm.git
+git pull
 cd PengAlarm
 xcodegen generate
