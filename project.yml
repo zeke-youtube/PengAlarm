@@ -38,3 +38,14 @@ targets:
 
         # AlarmKit permission message
         INFOPLIST_KEY_NSAlarmKitUsageDescription: "PengAlarm needs permission to schedule alarms."
+
+  PengAlarmTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+    dependencies:
+      - target: PengAlarm
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.pikastudio.pengalarm.tests

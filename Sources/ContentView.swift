@@ -58,6 +58,16 @@ final class AlarmViewModel: ObservableObject {
         } catch { diagnostics = "Stop failed: \(error.localizedDescription)" }
     }
 
+    func emergencyStop() {
+        if let id = testAlarmID { try? manager.cancel(id: id) }
+        if let id = UUID(uuidString: UserDefaults.standard.string(forKey: regularAlarmKey) ?? "") {
+            try? manager.cancel(id: id)
+        }
+        testAlarmID = nil
+        diagnostics = "Emergency stop requested"
+        refreshDiagnostics()
+    }
+
     func saveRegularAlarm(time: Date, enabled: Bool, repeatsDaily: Bool) {
         Task {
             let storedID = UUID(uuidString: UserDefaults.standard.string(forKey: regularAlarmKey) ?? "")
@@ -99,6 +109,7 @@ final class AlarmViewModel: ObservableObject {
 
 struct ContentView: View {
     @StateObject private var alarmModel = AlarmViewModel()
+    @StateObject private var mathModel = MathChallengeModel()
     @AppStorage("alarmTime") private var alarmTime = Date(timeIntervalSince1970: 8 * 60 * 60)
     @AppStorage("alarmEnabled") private var alarmEnabled = false
     @AppStorage("alarmRepeatsDaily") private var repeatsDaily = true
@@ -108,9 +119,12 @@ struct ContentView: View {
             HomeView(alarmModel: alarmModel).tabItem { Label("Alarm", systemImage: "alarm.fill") }
             SettingsView(alarmModel: alarmModel, alarmTime: $alarmTime, alarmEnabled: $alarmEnabled, repeatsDaily: $repeatsDaily)
                 .tabItem { Label("Settings", systemImage: "gearshape.fill") }
-            if dev { DeveloperView(alarmModel: alarmModel).tabItem { Label("Developer", systemImage: "hammer.fill") } }
+            if dev { DeveloperView(alarmModel: alarmModel, mathModel: mathModel).tabItem { Label("Developer", systemImage: "hammer.fill") } }
         }
         .tint(.orange)
+        .sheet(isPresented: $mathModel.isPresented) {
+            MathChallengeView(model: mathModel, emergencyStop: alarmModel.emergencyStop)
+        }
     }
 }
 
@@ -167,6 +181,9 @@ private struct SettingsView: View {
 
 private struct DeveloperView: View {
     @ObservedObject var alarmModel: AlarmViewModel
+    @ObservedObject var mathModel: MathChallengeModel
+    @AppStorage("mathDifficulty") private var difficultyRawValue = MathDifficulty.easy.rawValue
+    @AppStorage("mathQuestionCount") private var questionCount = 5
     var body: some View {
         NavigationStack {
             List {
@@ -175,9 +192,70 @@ private struct DeveloperView: View {
                     LabeledContent("Alarm count", value: "\(alarmModel.scheduledAlarmCount)")
                     Text(alarmModel.diagnostics).font(.footnote).foregroundStyle(.secondary)
                 }
+                Section("Math challenge") {
+                    Picker("Difficulty", selection: $difficultyRawValue) {
+                        ForEach(MathDifficulty.allCases) { difficulty in
+                            Text(difficulty.rawValue).tag(difficulty.rawValue)
+                        }
+                    }
+                    Stepper("Questions: \(questionCount)", value: $questionCount, in: 1...20)
+                    Text(MathDifficulty(rawValue: difficultyRawValue)?.detail ?? "")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    Button("Test Math") {
+                        let difficulty = MathDifficulty(rawValue: difficultyRawValue) ?? .easy
+                        mathModel.start(difficulty: difficulty, questionCount: questionCount)
+                    }
+                }
                 Button("Refresh diagnostics") { alarmModel.refreshDiagnostics() }
             }.navigationTitle("Developer")
         }
+    }
+}
+
+private struct MathChallengeView: View {
+    @ObservedObject var model: MathChallengeModel
+    let emergencyStop: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 22) {
+                ProgressView(value: Double(model.questionNumber), total: Double(model.questionCount))
+                Text(model.progressText).font(.subheadline).foregroundStyle(.secondary)
+                Text(model.question.text)
+                    .font(.system(size: 40, weight: .semibold, design: .rounded))
+                    .minimumScaleFactor(0.5)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 20)
+                TextField("Answer", text: $model.answerText)
+                    .keyboardType(.numbersAndPunctuation)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.title2)
+                    .multilineTextAlignment(.center)
+                    .submitLabel(.done)
+                    .onSubmit { model.submit() }
+                    .accessibilityHint(model.needsNegativeInput ? "A negative answer may be required" : "Enter a whole number")
+                if !model.incorrectFeedback.isEmpty {
+                    Label(model.incorrectFeedback, systemImage: "exclamationmark.circle.fill")
+                        .foregroundStyle(.red)
+                        .accessibilityAddTraits(.isStaticText)
+                }
+                Button("Check answer") { model.submit() }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(model.answerText.isEmpty)
+                Spacer()
+            }
+            .padding()
+            .navigationTitle("Math Challenge")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Emergency Stop", role: .destructive) {
+                        emergencyStop()
+                        model.emergencyStop()
+                    }
+                }
+            }
+        }
+        .interactiveDismissDisabled()
     }
 }
 
