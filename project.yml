@@ -13,6 +13,17 @@ targets:
     sources:
       - Sources
 
+    scheme:
+      testTargets:
+        - PengAlarmTests
+
+    info:
+      path: Generated/Info.plist
+      properties:
+        NSAlarmKitUsageDescription: "$(INFOPLIST_KEY_NSAlarmKitUsageDescription)"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+
     settings:
       base:
         # Unique application identifier
@@ -35,6 +46,10 @@ targets:
 
         # Automatically generate Info.plist
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
 
         # AlarmKit permission message
         INFOPLIST_KEY_NSAlarmKitUsageDescription: "PengAlarm needs permission to schedule alarms."
@@ -49,3 +64,5 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.pikastudio.pengalarm.tests
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
