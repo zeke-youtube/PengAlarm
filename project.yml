@@ -1,0 +1,40 @@
+name: PengAlarm
+
+options:
+  bundleIdPrefix: org.pikastudio
+  deploymentTarget:
+    iOS: "26.0"
+
+targets:
+  PengAlarm:
+    type: application
+    platform: iOS
+
+    sources:
+      - Sources
+
+    settings:
+      base:
+        # Unique application identifier
+        PRODUCT_BUNDLE_IDENTIFIER: org.pikastudio.pengalarm
+
+        # Application name
+        PRODUCT_NAME: PengAlarm
+
+        # Swift language version
+        SWIFT_VERSION: "6.0"
+
+        # Support iPhone and iPad
+        TARGETED_DEVICE_FAMILY: "1,2"
+
+        # Public app version
+        MARKETING_VERSION: "1.0"
+
+        # Internal build number
+        CURRENT_PROJECT_VERSION: "1"
+
+        # Automatically generate Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+
+        # AlarmKit permission message
+        INFOPLIST_KEY_NSAlarmKitUsageDescription: "PengAlarm needs permission to schedule alarms."
